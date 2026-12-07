@@ -1,270 +1,88 @@
-# 🛡️ FraudShield AI
+# FraudShield AI
 
-<p align="center">
+Credit-card fraud detection: four models compared on the standard imbalanced fraud dataset, with the best one served in a Streamlit dashboard that scores uploaded transaction batches.
 
-### AI-Powered Credit Card Fraud Detection System
+## The problem
 
-An End-to-End Machine Learning solution for detecting fraudulent transactions using Random Forest, SMOTE, and an interactive Streamlit dashboard.
+Fraud is rare, so a model that calls everything legitimate is already "99.8% accurate" and useless. This project handles the imbalance explicitly, compares models on precision, recall, F1 and ROC-AUC instead of accuracy alone, and puts the chosen model behind an interface a reviewer could actually use.
 
-</p>
+## Pipeline
 
+1. Load the credit-card transaction data (`Time`, `V1` to `V28`, `Amount`, `Class`).
+2. Drop duplicate rows, then split 80/20 with stratification (`random_state=42`).
+3. Scale `Time` and `Amount` with `RobustScaler`, fitted on the training split only.
+4. Oversample the minority class with SMOTE on the **training split only**, so the test set stays realistic.
+5. Train four models: logistic regression, decision tree, random forest, and a Keras neural network. The random forest script includes a randomized hyperparameter search.
+6. Compare on the untouched test set and pick the best by F1.
 
-<p align="center">
+## Results
 
-![Python](https://img.shields.io/badge/Python-3.11-blue)
-![Machine Learning](https://img.shields.io/badge/Machine%20Learning-Scikit--Learn-orange)
-![Streamlit](https://img.shields.io/badge/Streamlit-App-red)
-![Status](https://img.shields.io/badge/Status-Completed-success)
+Test-set metrics from `reports/model_comparison.csv`:
 
-</p>
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+| --- | --- | --- | --- | --- | --- |
+| Logistic regression | 0.9915 | 0.1481 | 0.8526 | 0.2523 | 0.9626 |
+| Decision tree | 0.9905 | 0.1273 | 0.8000 | 0.2197 | 0.8808 |
+| **Random forest** | **0.9995** | **0.8902** | 0.7684 | **0.8249** | **0.9739** |
+| Neural network | 0.9993 | 0.7957 | 0.7789 | 0.7872 | 0.9432 |
 
+How to read it: the random forest has the best balance. The logistic regression catches more fraud (recall 0.85) but flags many legitimate transactions (precision 0.15), the usual cost of training on SMOTE-balanced data. The random forest misses about a quarter of fraud cases (recall 0.77), so it is not a replacement for human review.
 
----
+Per-model metric files are in `reports/metrics/`, and plots (confusion matrices, ROC curves, comparisons) are in `reports/figures/`. The comparison table in `src/model_comparison.py` is typed in by hand from those runs rather than computed by the script.
 
-# 📌 Overview
+## Dashboard
 
-FraudShield AI is a machine learning-based fraud detection platform designed to identify suspicious credit card transactions.
+`app/app.py` is a Streamlit app: upload a CSV of transactions with the standard feature columns, and it scores every row with the random forest, shows the fraud rate, ranks the most suspicious transactions, lets you filter and sort, and exports the results as CSV.
 
-The project follows a complete ML workflow:
+The trained model and scaler are not stored in this repository. The app downloads `random_forest.pkl` and `robust_scaler.pkl` from the Hugging Face repository `MazenMohamed10/FraudShield-AI-Model` the first time it starts.
 
-- Data preprocessing
-- Handling imbalanced data
-- Model training
-- Model evaluation
-- Deployment through an interactive dashboard
+Screenshots of the dashboard are in `assets/`.
 
+![FraudShield dashboard](assets/FraudShield-AI-1.png)
 
-The system allows users to upload transaction datasets, analyze transactions, detect fraud, view probability scores, and download prediction reports.
+## Stack
 
----
+Python, pandas, NumPy, scikit-learn, imbalanced-learn (SMOTE), TensorFlow/Keras, Plotly, Streamlit, joblib, Hugging Face Hub.
 
-# ✨ Features
-
-## 🤖 Machine Learning
-
-✅ Random Forest Classification
-
-✅ SMOTE for handling class imbalance
-
-✅ RobustScaler preprocessing
-
-✅ Fraud probability prediction
-
-✅ Model evaluation metrics
-
-
-## 📊 Dashboard
-
-✅ Interactive Streamlit interface
-
-✅ CSV upload
-
-✅ Batch transaction prediction
-
-✅ Fraud / Normal classification
-
-✅ Fraud probability percentage
-
-✅ Transaction analytics
-
-✅ Top suspicious transactions
-
-✅ Filtering and sorting
-
-✅ Download prediction results
-
-
----
-
-# 📂 Project Structure
-
-```text
-FraudShield-AI/
-
-│
-├── app/
-│   └── app.py
-│
-├── src/
-│
-├── assets/
-│
-├── images/
-│
-├── reports/
-│
-├── main.py
-│
-├── requirements.txt
-│
-├── README.md
-│
-└── LICENSE
-```
-
----
-
-# 🛠️ Technologies Used
-
-## Programming
-
-- Python
-
-
-## Machine Learning
-
-- Scikit-learn
-- Random Forest
-- SMOTE
-
-
-## Data Processing
-
-- Pandas
-- NumPy
-
-
-## Visualization
-
-- Plotly
-
-
-## Deployment
-
-- Streamlit
-
-
-## Model Management
-
-- Joblib
-
-
----
-
-# 📈 Model Performance
-
-| Metric | Score |
-|--------|-------|
-| Accuracy | 99.95% |
-| Precision | 89.02% |
-| Recall | 76.84% |
-| F1 Score | 82.49% |
-| ROC-AUC | 97.39% |
-
-
----
-
-# 🔄 Machine Learning Pipeline
-
+## Repository layout
 
 ```
-Raw Dataset
-
-      ↓
-
-Data Preprocessing
-
-      ↓
-
-Feature Scaling
-
-      ↓
-
-SMOTE Balancing
-
-      ↓
-
-Random Forest Model
-
-      ↓
-
-Prediction
-
-      ↓
-
-Fraud Probability
-
-      ↓
-
-Dashboard Visualization
-
+app/app.py                 Streamlit dashboard
+src/
+  data_understanding.py    first look at the raw data
+  eda.py                   exploratory charts (saved in images/)
+  preprocessing.py         dedupe, split, scale, SMOTE
+  train_logistic.py        train_decision_tree.py
+  train_random_forest.py   train_neural_network.py
+  feature_importance.py    model_comparison.py
+  predict/predict.py       single-transaction prediction helper
+reports/                   metrics, comparison table, figures
+images/, assets/           EDA charts and dashboard screenshots
+requirements.txt
 ```
 
-
----
-
-# 📸 Screenshots
-
-(Add your screenshots here)
-
-```
-images/
-│
-├── dashboard.png
-├── predictions.png
-└── analytics.png
-```
-
-
----
-
-# ⚙️ Installation
-
-
-Clone the repository:
+## Run the dashboard
 
 ```bash
-git clone https://github.com/USERNAME/FraudShield-AI.git
-```
-
-
-Navigate to project:
-
-```bash
+git clone https://github.com/MazenMohamed20/FraudShield-AI.git
 cd FraudShield-AI
-```
-
-
-Install dependencies:
-
-```bash
 pip install -r requirements.txt
-```
-
-
-Run application:
-
-```bash
 streamlit run app/app.py
 ```
 
+It needs an internet connection on first start to fetch the model. `requirements.txt` does not list TensorFlow, which is only needed to retrain the neural network.
 
----
+## Retrain from scratch
 
-# 🚀 Future Improvements
+The training scripts expect the raw `creditcard.csv` (not included, it is a public Kaggle dataset) and read and write through absolute Windows paths from the author's machine (`E:\Internships\FraudShield AI ...`). Change those paths before running the `src/` scripts in order: `preprocessing.py`, then the `train_*.py` files, then `model_comparison.py`.
 
-- Deep Learning Models
-- XGBoost Integration
-- Real-Time Fraud Detection API
-- Database Integration
-- Docker Deployment
-- Cloud Deployment
-- User Authentication
+## Limitations
 
+- Trained on one public, anonymised dataset (PCA features `V1` to `V28`). Real transaction data would need its own feature work.
+- Recall of 0.77 for the chosen model means fraud still gets through.
+- `main.py` is empty and `src/predict/predict.py` is unfinished (its `load_model` does not return the model), so the dashboard is the supported entry point.
+- Hardcoded local paths in the training scripts.
 
----
+## Author
 
-# 👨‍💻 Author
-
-**Mazen Mohamed Fayez**
-
-AI & Machine Learning Engineer
-
-
-GitHub:
-https://github.com/USERNAME
-
-
----
-
-⭐ If you find this project useful, consider giving it a star.
+Mazen Mohamed Fayez, [@MazenMohamed20](https://github.com/MazenMohamed20)
