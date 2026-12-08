@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/MazenMohamed20/MazenMohamed20/main/assets/10-repo-fraudshield-ai.png" alt="fraudshield-ai" width="100%">
+  <img src="https://raw.githubusercontent.com/MazenMohamed20/MazenMohamed20/main/assets/27-repo-fraudshield-ai.png" alt="fraudshield-ai" width="100%">
 </p>
 
 # FraudShield AI
@@ -90,4 +90,5 @@ The training scripts expect the raw `creditcard.csv` (not included, it is a publ
 ## Author
 
 Mazen Mohamed Fayez, [@MazenMohamed20](https://github.com/MazenMohamed20)
+
 
