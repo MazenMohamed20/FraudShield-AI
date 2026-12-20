@@ -61,6 +61,7 @@ src/
   feature_importance.py    model_comparison.py
   predict/predict.py       single-transaction prediction helper
 reports/                   metrics, comparison table, figures
+tests/                     unit tests for preprocessing and the prediction helper
 images/, assets/           EDA charts and dashboard screenshots
 requirements.txt
 ```
@@ -76,6 +77,15 @@ streamlit run app/app.py
 
 It needs an internet connection on first start to fetch the model. `requirements.txt` does not list TensorFlow, which is only needed to retrain the neural network.
 
+## Tests
+
+```bash
+pip install pytest
+pytest
+```
+
+`tests/test_preprocessing.py` covers dedupe, the feature and target split, the stratified 80/20 split, scaling fitted on the training split only, and SMOTE balancing the two classes. `tests/test_predict.py` covers the single-transaction helper: the loader returns the model, the scaler touches only `Time` and `Amount`, and a prediction comes back as a label with its probability. Both build synthetic frames and stub `joblib.load`, so they need no dataset and no model file. `.github/workflows/tests.yml` runs them on every push and on every pull request.
+
 ## Retrain from scratch
 
 The training scripts expect the raw `creditcard.csv` (not included, it is a public Kaggle dataset) and read and write through absolute Windows paths from the author's machine (`E:\Internships\FraudShield AI ...`). Change those paths before running the `src/` scripts in order: `preprocessing.py`, then the `train_*.py` files, then `model_comparison.py`.
@@ -84,11 +94,12 @@ The training scripts expect the raw `creditcard.csv` (not included, it is a publ
 
 - Trained on one public, anonymised dataset (PCA features `V1` to `V28`). Real transaction data would need its own feature work.
 - Recall of 0.77 for the chosen model means fraud still gets through.
-- `main.py` is empty and `src/predict/predict.py` is unfinished (its `load_model` does not return the model), so the dashboard is the supported entry point.
+- `main.py` is empty, and `src/predict/predict.py` still needs the model and scaler files on disk at the same hardcoded paths as the training scripts, so the dashboard is the supported entry point.
 - Hardcoded local paths in the training scripts.
 
 ## Author
 
 Mazen Mohamed Fayez, [@MazenMohamed20](https://github.com/MazenMohamed20)
+
 
 
