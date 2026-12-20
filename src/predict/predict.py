@@ -14,7 +14,7 @@ def load_model():
     print("Random Forest Model Loaded Successfully!")
     print("=" * 50)
 
-    return 
+    return model
 
 # Load Robust Scaler
 
